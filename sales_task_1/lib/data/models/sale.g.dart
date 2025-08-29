@@ -18,20 +18,26 @@ class SaleAdapter extends TypeAdapter<Sale> {
     };
     return Sale(
       id: fields[0] as String,
-      amount: fields[1] as double,
-      date: fields[2] as DateTime,
+      name: fields[1] as String,
+      unitsSold: fields[2] as int,
+      pricePerUnit: fields[3] as double,
+      date: fields[4] as DateTime,
     );
   }
 
   @override
   void write(BinaryWriter writer, Sale obj) {
     writer
-      ..writeByte(3)
+      ..writeByte(5)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
-      ..write(obj.amount)
+      ..write(obj.name)
       ..writeByte(2)
+      ..write(obj.unitsSold)
+      ..writeByte(3)
+      ..write(obj.pricePerUnit)
+      ..writeByte(4)
       ..write(obj.date);
   }
 

@@ -2,6 +2,8 @@
 
 part of 'sales_bloc.dart';
 
+/// The base class for all sales-related events.
+/// Extending Equatable allows for easy comparison of event objects.
 abstract class SalesEvent extends Equatable {
   const SalesEvent();
 
@@ -9,11 +11,12 @@ abstract class SalesEvent extends Equatable {
   List<Object> get props => [];
 }
 
-/// Event to load all sales from the database.
+/// Event dispatched to signal that all sales should be loaded from the database.
 class LoadSales extends SalesEvent {}
 
-/// Event to add a new sale to the database.
+/// Event dispatched when a new sale needs to be added to the database.
 class AddSale extends SalesEvent {
+  /// The new sale object to be saved.
   final Sale sale;
 
   const AddSale(this.sale);
@@ -22,8 +25,9 @@ class AddSale extends SalesEvent {
   List<Object> get props => [sale];
 }
 
-/// Event to delete a sale from the database.
+/// Event dispatched when an existing sale needs to be deleted.
 class DeleteSale extends SalesEvent {
+  /// The unique ID of the sale to be deleted.
   final String saleId;
 
   const DeleteSale(this.saleId);

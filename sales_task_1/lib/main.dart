@@ -11,19 +11,24 @@ import 'data/models/sale.dart';
 import 'presentation/screens/home_screen.dart';
 
 Future<void> main() async {
-  // 1. Ensure Flutter bindings are initialized
+  // 1. Ensure Flutter bindings are initialized before any Flutter-specific
+  // code is executed.
   WidgetsFlutterBinding.ensureInitialized();
 
-  // 2. Initialize Hive for Flutter
+  // 2. Initialize Hive for Flutter. This sets up the necessary platform
+  // channels and finds a suitable directory for storing the database file.
   await Hive.initFlutter();
 
-  // 3. Register the TypeAdapter for your Sale model
+  // 3. Register the TypeAdapter for the Sale model. This tells Hive how to
+  // serialize and deserialize the Sale object to and from binary format.
+  // This must be done before opening any box that contains Sale objects.
   Hive.registerAdapter(SaleAdapter());
 
-  // 4. Open the sales box using the constant name
+  // 4. Open the Hive box where sales data will be stored.
+  // Using a constant from AppConstants ensures consistency.
   await Hive.openBox<Sale>(AppConstants.salesBoxName);
 
-  // 5. Run the application
+  // 5. Run the main application widget.
   runApp(const MyApp());
 }
 
@@ -32,15 +37,21 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // 6. Provide the SalesBloc to the entire widget tree
+    // Use BlocProvider to create and provide an instance of SalesBloc
+    // to the entire widget tree below it.
     return BlocProvider(
-      create: (context) =>
-          SalesBloc()..add(LoadSales()), // Create and load initial data
+      create: (context) => SalesBloc()
+      // Immediately dispatch the LoadSales event after the BLoC is created
+      // to fetch initial data as the app starts.
+        ..add(LoadSales()),
       child: MaterialApp(
         title: 'Sales Reporter',
-        theme: AppTheme.lightTheme, // 7. Apply your custom theme
+        // Apply the custom theme defined in the AppTheme class.
+        theme: AppTheme.lightTheme,
+        // Hide the debug banner in the top-right corner.
         debugShowCheckedModeBanner: false,
-        home: const HomeScreen(), // 8. Set the HomeScreen as the entry point
+        // Set the HomeScreen as the initial screen of the application.
+        home: const HomeScreen(),
       ),
     );
   }

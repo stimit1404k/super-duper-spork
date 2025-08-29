@@ -6,9 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
 import '../../business_logic/sales_bloc/sales_bloc.dart';
-import '../../data/models/sale.dart';
-
-enum ReportType { daily, weekly, yearly, custom }
+// import '../../data/models/sale.dart';
+import '../widgets/sales_list_item.dart';
 
 class ReportingScreen extends StatefulWidget {
   const ReportingScreen({super.key});
@@ -18,225 +17,20 @@ class ReportingScreen extends StatefulWidget {
 }
 
 class _ReportingScreenState extends State<ReportingScreen> {
-  ReportType _selectedReportType = ReportType.weekly;
-  DateTimeRange? _customDateRange;
+  late DateTimeRange _customDateRange;
 
   @override
   void initState() {
     super.initState();
+    final now = DateTime.now();
+    // Default the date range to the last 7 days.
     _customDateRange = DateTimeRange(
-      start: DateTime.now().subtract(const Duration(days: 7)),
-      end: DateTime.now(),
+      start: now.subtract(const Duration(days: 7)),
+      end: now,
     );
   }
 
-  // This method contains the core logic for filtering and aggregating data
-  Map<String, double> _prepareChartData(List<Sale> sales) {
-    Map<String, double> aggregatedData = {};
-    DateTime now = DateTime.now();
-
-    // Filter sales based on the selected report type
-    List<Sale> filteredSales = sales.where((sale) {
-      switch (_selectedReportType) {
-        case ReportType.daily:
-          return sale.date.year == now.year &&
-              sale.date.month == now.month &&
-              sale.date.day == now.day;
-        case ReportType.weekly:
-          DateTime startOfWeek = now.subtract(Duration(days: now.weekday - 1));
-          DateTime endOfWeek = startOfWeek.add(const Duration(days: 6));
-          return sale.date.isAfter(
-                startOfWeek.subtract(const Duration(seconds: 1)),
-              ) &&
-              sale.date.isBefore(endOfWeek.add(const Duration(days: 1)));
-        case ReportType.yearly:
-          return sale.date.year == now.year;
-        case ReportType.custom:
-          if (_customDateRange == null) return false;
-          return sale.date.isAfter(
-                _customDateRange!.start.subtract(const Duration(seconds: 1)),
-              ) &&
-              sale.date.isBefore(
-                _customDateRange!.end.add(const Duration(days: 1)),
-              );
-      }
-    }).toList();
-
-    // Aggregate the filtered sales data
-    for (var sale in filteredSales) {
-      String key;
-      switch (_selectedReportType) {
-        case ReportType.daily:
-          key = DateFormat('ha').format(sale.date); // Group by hour
-          break;
-        case ReportType.weekly:
-          key = DateFormat('EEE').format(sale.date); // Mon, Tue, etc.
-          break;
-        case ReportType.yearly:
-          key = DateFormat('MMM').format(sale.date); // Jan, Feb, etc.
-          break;
-        case ReportType.custom:
-          key = DateFormat('d MMM').format(sale.date); // 1 Aug, 2 Aug etc.
-          break;
-      }
-      aggregatedData[key] = (aggregatedData[key] ?? 0) + sale.amount;
-    }
-
-    return aggregatedData;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Sales Report')),
-      body: BlocBuilder<SalesBloc, SalesState>(
-        builder: (context, state) {
-          if (state is! SalesLoaded) {
-            return const Center(
-              child: Text("Load sales data from the home screen first."),
-            );
-          }
-          if (state.sales.isEmpty) {
-            return const Center(
-              child: Text("No sales data to generate a report."),
-            );
-          }
-
-          final chartData = _prepareChartData(state.sales);
-          final barGroups = chartData.entries.map((entry) {
-            final index = chartData.keys.toList().indexOf(entry.key);
-            return BarChartGroupData(
-              x: index,
-              barRods: [
-                BarChartRodData(
-                  toY: entry.value,
-                  color: Colors.indigo,
-                  width: 16,
-                ),
-              ],
-            );
-          }).toList();
-
-          return Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: Column(
-              children: [
-                _buildReportSelector(),
-                if (_selectedReportType == ReportType.custom)
-                  _buildCustomDateSelector(),
-                const SizedBox(height: 20),
-                Expanded(
-                  child: chartData.isEmpty
-                      ? const Center(
-                          child: Text("No data for the selected period."),
-                        )
-                      : BarChart(
-                          BarChartData(
-                            alignment: BarChartAlignment.spaceAround,
-                            maxY:
-                                (chartData.values.isEmpty
-                                    ? 0
-                                    : chartData.values.reduce(
-                                        (a, b) => a > b ? a : b,
-                                      )) *
-                                1.2,
-                            barGroups: barGroups,
-                            titlesData: FlTitlesData(
-                              bottomTitles: AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  getTitlesWidget:
-                                      (double value, TitleMeta meta) {
-                                        final index = value.toInt();
-                                        if (index < chartData.keys.length) {
-                                          return Padding(
-                                            padding: const EdgeInsets.only(
-                                              top: 8.0,
-                                            ),
-                                            child: Text(
-                                              chartData.keys.elementAt(index),
-                                              style: const TextStyle(
-                                                fontSize: 10,
-                                              ),
-                                            ),
-                                          );
-                                        }
-                                        return const Text('');
-                                      },
-                                  reservedSize: 30,
-                                ),
-                              ),
-                              leftTitles: const AxisTitles(
-                                sideTitles: SideTitles(
-                                  showTitles: true,
-                                  reservedSize: 40,
-                                ),
-                              ),
-                              topTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                              rightTitles: const AxisTitles(
-                                sideTitles: SideTitles(showTitles: false),
-                              ),
-                            ),
-                            borderData: FlBorderData(show: false),
-                            gridData: const FlGridData(
-                              show: true,
-                              drawVerticalLine: true,
-                            ),
-                          ),
-                        ),
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildReportSelector() {
-    return SegmentedButton<ReportType>(
-      segments: const [
-        ButtonSegment(value: ReportType.daily, label: Text('Daily')),
-        ButtonSegment(value: ReportType.weekly, label: Text('Weekly')),
-        ButtonSegment(value: ReportType.yearly, label: Text('Yearly')),
-        ButtonSegment(value: ReportType.custom, label: Text('Custom')),
-      ],
-      selected: {_selectedReportType},
-      onSelectionChanged: (Set<ReportType> newSelection) {
-        setState(() {
-          _selectedReportType = newSelection.first;
-        });
-      },
-    );
-  }
-
-  Widget _buildCustomDateSelector() {
-    if (_selectedReportType != ReportType.custom)
-      return const SizedBox.shrink();
-    return Padding(
-      padding: const EdgeInsets.only(top: 16.0),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(
-            _customDateRange == null
-                ? 'Select date range'
-                : '${DateFormat.yMMMd().format(_customDateRange!.start)} - ${DateFormat.yMMMd().format(_customDateRange!.end)}',
-            style: Theme.of(context).textTheme.bodyMedium,
-          ),
-          const SizedBox(width: 8),
-          ElevatedButton.icon(
-            onPressed: _pickDateRange,
-            icon: const Icon(Icons.date_range),
-            label: const Text('Pick Range'),
-          ),
-        ],
-      ),
-    );
-  }
-
+  /// Opens a date range picker dialog and updates the state with the selected range.
   Future<void> _pickDateRange() async {
     final newDateRange = await showDateRangePicker(
       context: context,
@@ -245,9 +39,140 @@ class _ReportingScreenState extends State<ReportingScreen> {
       initialDateRange: _customDateRange,
     );
     if (newDateRange != null) {
-      setState(() {
-        _customDateRange = newDateRange;
-      });
+      setState(() => _customDateRange = newDateRange);
     }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Custom Date Report')),
+      body: BlocBuilder<SalesBloc, SalesState>(
+        builder: (context, state) {
+          if (state is! SalesLoaded) {
+            return const Center(child: Text("Load data from the home screen first."));
+          }
+
+          // 1. Filter the master list of sales by the selected date range.
+          final filteredSales = state.sales.where((sale) {
+            final saleDate = sale.date;
+            // Ensure the range is inclusive of the start and end dates.
+            return saleDate.isAfter(_customDateRange.start.subtract(const Duration(days: 1))) &&
+                saleDate.isBefore(_customDateRange.end.add(const Duration(days: 1)));
+          }).toList();
+
+          // 2. Aggregate the filtered data by day for the chart.
+          final Map<String, double> chartData = {};
+          for (var sale in filteredSales) {
+            final key = DateFormat('d MMM').format(sale.date);
+            chartData[key] = (chartData[key] ?? 0) + sale.totalCost;
+          }
+          // Sort the chart data chronologically.
+          final sortedChartData = Map.fromEntries(
+              chartData.entries.toList()
+                ..sort((a, b) => DateFormat('d MMM').parse(a.key).compareTo(DateFormat('d MMM').parse(b.key)))
+          );
+
+          final spots = sortedChartData.entries.map((entry) {
+            final index = sortedChartData.keys.toList().indexOf(entry.key);
+            return FlSpot(index.toDouble(), entry.value);
+          }).toList();
+
+          // 3. Calculate the total sales for the period.
+          final double totalSales = filteredSales.fold(0.0, (sum, sale) => sum + sale.totalCost);
+
+          return ListView(
+            padding: const EdgeInsets.all(16.0),
+            children: [
+              // DATE PICKER BUTTON
+              Center(
+                child: TextButton.icon(
+                  onPressed: _pickDateRange,
+                  icon: const Icon(Icons.calendar_today),
+                  label: Text(
+                    '${DateFormat.yMMMd().format(_customDateRange.start)} - ${DateFormat.yMMMd().format(_customDateRange.end)}',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
+
+              // TOTAL SALES DISPLAY
+              Text('Total Sales', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                '₹${totalSales.toStringAsFixed(2)}',
+                style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                  color: Colors.indigo,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // LINE CHART
+              SizedBox(
+                height: 200,
+                child: spots.isEmpty
+                    ? const Center(child: Text("No sales data for this period."))
+                    : LineChart(
+                  LineChartData(
+                    gridData: const FlGridData(show: false),
+                    borderData: FlBorderData(show: false),
+                    lineBarsData: [
+                      LineChartBarData(
+                        spots: spots,
+                        isCurved: true,
+                        color: Colors.indigo,
+                        barWidth: 3,
+                        belowBarData: BarAreaData(
+                          show: true,
+                          color: Colors.indigo.withOpacity(0.2),
+                        ),
+                      ),
+                    ],
+                    titlesData: FlTitlesData(
+                      bottomTitles: AxisTitles(
+                        sideTitles: SideTitles(
+                          showTitles: true,
+                          getTitlesWidget: (double value, TitleMeta meta) {
+                            final index = value.toInt();
+                            if (index < sortedChartData.keys.length) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8.0),
+                                child: Text(sortedChartData.keys.elementAt(index), style: const TextStyle(fontSize: 10)),
+                              );
+                            }
+                            return const Text('');
+                          },
+                          reservedSize: 30,
+                        ),
+                      ),
+                      leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
+                      topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                      rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // FILTERED SALES LIST
+              Text("Entries in this Period", style: Theme.of(context).textTheme.titleLarge),
+              const Divider(),
+              if (filteredSales.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 32.0),
+                  child: Center(child: Text("No sales to display.")),
+                ),
+              ...filteredSales.map((sale) => SalesListItem(
+                sale: sale,
+                onDelete: () {
+                  context.read<SalesBloc>().add(DeleteSale(sale.id));
+                },
+              )).toList(),
+            ],
+          );
+        },
+      ),
+    );
   }
 }

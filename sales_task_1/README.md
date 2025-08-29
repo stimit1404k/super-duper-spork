@@ -1,16 +1,50 @@
-# sales_task_1
+# Sales Task
 
-A new Flutter project.
+Sales Task 1 is a Flutter application for managing and reporting sales data. The app allows users to add, view, and analyze sales records with a clean and intuitive interface. It supports features like sales listing, adding new sales, and generating custom reports. Built using Flutter, Hive for local storage, and BLoC for state management.
+
+## Features
+
+- Add new sales records
+- View a list of all sales
+- Generate and view sales reports
+- Custom report generation
+- Modern UI with reusable widgets
+
+## Tech Stack
+
+- Flutter
+- Hive (local database)
+- BLoC (state management)
 
 ## Getting Started
 
-This project is a starting point for a Flutter application.
+1. Clone this repository:
+   ```sh
+   git clone https://github.com/stimit1404k/super-duper-spork
+   ```
+2. Install dependencies:
+   ```sh
+   flutter pub get
+   ```
+3. Run the app:
+   ```sh
+   flutter run
+   ```
 
-A few resources to get you started if this is your first Flutter project:
+## Screenshots
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+<p align="center">
+  <img src="screenshots/screen1.png" alt="Home Screen" width="250" />
+  <img src="screenshots/screen2.png" alt="Add Sale Screen" width="250" />
+  <img src="screenshots/screen3.png" alt="Report Screen" width="250" />
+  <img src="screenshots/screen4.png" alt="Report Screen" width="250" />
+  <img src="screenshots/screen4.png" alt="Report Screen" width="250" />
+  <img src="screenshots/screen5.png" alt="Report Screen" width="250" />
+  <img src="screenshots/screen6.png" alt="Report Screen" width="250" />
+</p>
+
+
+## License
+
+This project is for educational purposes.
